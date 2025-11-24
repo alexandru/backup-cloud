@@ -45,6 +45,43 @@ services:
 
 > **Note:** The `BACKUP_SCHEDULE` environment variable sets the global cron schedule for all jobs in jobs.json. To run immediately, set `BACKUP_SCHEDULE=now`.
 
+### Email Notifications (Optional)
+
+The container can send email notifications when synchronization jobs fail. Configure SMTP settings using environment variables:
+
+```yaml
+services:
+  backup-cloud:
+    image: ghcr.io/alexandru/backup-cloud
+    container_name: backup-cloud
+    environment:
+      BACKUP_SCHEDULE: "0 3 * * *"
+      TZ: "Europe/Bucharest"
+      # SMTP Configuration (all required for email notifications)
+      SMTP_HOST: "smtp.gmail.com"
+      SMTP_PORT: "587"
+      SMTP_USER: "your-email@gmail.com"
+      SMTP_PASSWORD: "your-app-password"
+      SMTP_FROM: "your-email@gmail.com"
+      SMTP_TO: "recipient@example.com"
+      SMTP_USE_TLS: "true"  # Optional, defaults to true
+    volumes:
+      - "$HOME/.config/rclone/rclone.conf:/config/rclone.conf:ro"
+      - "$HOME/.config/backup-cloud/jobs.json:/config/jobs.json:ro"
+```
+
+**SMTP Configuration Options:**
+
+- `SMTP_HOST`: SMTP server hostname (required)
+- `SMTP_PORT`: SMTP server port (default: 587)
+- `SMTP_USER`: SMTP username for authentication (optional if server doesn't require auth)
+- `SMTP_PASSWORD`: SMTP password for authentication (optional if server doesn't require auth)
+- `SMTP_FROM`: Email address to send from (required)
+- `SMTP_TO`: Email address(es) to send to, comma-separated (required)
+- `SMTP_USE_TLS`: Use TLS encryption (default: true)
+
+If SMTP configuration is not provided, the script will continue to work normally without sending email notifications.
+
 ### jobs.json Example
 
 Mount the `jobs.json` file in the `/config` directory:
