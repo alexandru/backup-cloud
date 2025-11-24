@@ -17,7 +17,10 @@ OUTCOME_FILE = os.environ.get('OUTCOME_FILE', '/var/run/run-sync-jobs.failed')
 
 # SMTP configuration from environment variables
 SMTP_HOST = os.environ.get('SMTP_HOST', '')
-SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
+try:
+    SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
+except ValueError:
+    SMTP_PORT = 587  # Default to standard submission port
 SMTP_USER = os.environ.get('SMTP_USER', '')
 SMTP_PASSWORD = os.environ.get('SMTP_PASSWORD', '')
 SMTP_FROM = os.environ.get('SMTP_FROM', '')
@@ -42,6 +45,7 @@ def send_email_notification(subject, body):
         print(f"[{datetime.datetime.now()}] SMTP not configured, skipping email notification", flush=True)
         return
     
+    server = None
     try:
         # Create message
         msg = MIMEMultipart()
@@ -68,12 +72,19 @@ def send_email_notification(subject, body):
         if SMTP_USER and SMTP_PASSWORD:
             server.login(SMTP_USER, SMTP_PASSWORD)
         
-        server.sendmail(SMTP_FROM, SMTP_TO.split(','), msg.as_string())
-        server.quit()
+        # Handle multiple recipients with whitespace
+        recipients = [email.strip() for email in SMTP_TO.split(',')]
+        server.sendmail(SMTP_FROM, recipients, msg.as_string())
         
         print(f"[{datetime.datetime.now()}] Email notification sent successfully to {SMTP_TO}", flush=True)
     except Exception as e:
         print(f"[{datetime.datetime.now()}] Failed to send email notification: {str(e)}", file=sys.stderr, flush=True)
+    finally:
+        if server is not None:
+            try:
+                server.quit()
+            except Exception:
+                pass  # Ignore errors during cleanup
 
 def main():
     if not os.path.exists(JOBS_FILE):
